@@ -14,8 +14,6 @@ namespace Aspire.Dashboard.Components.Controls;
 
 public partial class ParameterOverview : ComponentBase
 {
-    private const string SaveToUserSecretsName = "SaveToUserSecrets";
-
     private string? _resourceName;
     private MarkdownProcessor _markdownProcessor = null!;
 
@@ -37,6 +35,8 @@ public partial class ParameterOverview : ComponentBase
     public required Func<ResourceViewModel, CommandViewModel, bool> IsCommandExecuting { get; set; }
 
     private string? ParameterValue { get; set; }
+    // The value as shown to the user, for example the uploaded file names of a file input.
+    private string? ParameterDisplayValue { get; set; }
     private bool IsEditing { get; set; }
     private bool IsValueMasked { get; set; } = true;
     // A parameter with a value opens read-only until the user chooses to edit it. Without a value there is nothing
@@ -87,10 +87,9 @@ public partial class ParameterOverview : ComponentBase
         // The command's inputs are resource metadata shared with every other tab showing this resource, and the view
         // models write the user's draft to the input they wrap. Each editor gets its own copy, on every update, so
         // another tab can't overwrite this editor's value.
-        var valueInput = SetCommand?.ArgumentInputs.FirstOrDefault(input =>
-            !string.Equals(input.Name, SaveToUserSecretsName, StringComparisons.InteractionInputName))?.Clone();
+        var valueInput = ParameterValueHelpers.GetValueInput(SetCommand)?.Clone();
         var saveInput = SetCommand?.ArgumentInputs.FirstOrDefault(input =>
-            string.Equals(input.Name, SaveToUserSecretsName, StringComparisons.InteractionInputName))?.Clone();
+            string.Equals(input.Name, ParameterInteractionState.SaveToUserSecretsInputName, StringComparisons.InteractionInputName))?.Clone();
 
         if (Resource.Properties.TryGetValue(KnownProperties.Parameter.Value, out var property))
         {
@@ -100,6 +99,7 @@ public partial class ParameterOverview : ComponentBase
                 ParameterValue = property.Value.StringValue;
             }
         }
+        ParameterDisplayValue = ParameterValue is null ? null : ParameterValueHelpers.GetDisplayValue(valueInput?.InputType, ParameterValue);
 
         // Older hosts don't publish this property. Leave the checkbox as the host sent it in that case.
         IsSavedToUserSecrets = Resource.Properties.TryGetValue(KnownProperties.Parameter.SavedToUserSecrets, out var savedProperty) &&
