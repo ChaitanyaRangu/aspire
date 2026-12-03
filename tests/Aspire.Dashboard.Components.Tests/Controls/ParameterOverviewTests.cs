@@ -118,7 +118,7 @@ public class ParameterOverviewTests : DashboardTestContext
     [Fact]
     public async Task FileValue_ShowsFileNames()
     {
-        var cut = RenderOverview(CreateParameter("""[{"Id":"0c7a2f1e","Name":"cert.pfx"},{"Id":"91be44d0","Name":"key.pem"}]""", valueInputType: InputType.File));
+        var cut = RenderOverview(CreateParameter("""[{"Id":"0c7a2f1e","Name":"cert.pfx"},{"Id":"91be44d0","Name":"key.pem"}]""", inputType: InputType.File));
 
         await cut.Find(".parameter-value-display .grid-value-mask-button").ClickAsync(new());
         Assert.Equal("cert.pfx, key.pem", cut.Find(".parameter-value-display .grid-value").TextContent.Trim());
@@ -141,13 +141,30 @@ public class ParameterOverviewTests : DashboardTestContext
         await instance.CloseAsync();
     }
 
+    [Fact]
+    public async Task FileValue_ReadModeAndVisualizerShowFileNames()
+    {
+        const string fileReferences = """[{"Id":"0c7a2f1e","Name":"cert.pfx"},{"Id":"91be44d0","Name":"key.pem"}]""";
+        const string fileNames = "cert.pfx, key.pem";
+        var dialogService = new TestDialogService();
+        var cut = RenderOverview(CreateParameter(fileReferences, isSensitive: false, inputType: InputType.File), dialogService: dialogService);
+
+        Assert.Equal(fileNames, cut.Find(".parameter-value-display .grid-value").TextContent.Trim());
+
+        await cut.Find(".parameter-value-display fluent-button[aria-label='Open in text visualizer']").ClickAsync(new());
+        var instance = Assert.IsAssignableFrom<IDialogInstance>(dialogService.LastInstance);
+        var dialog = Assert.IsType<TextVisualizerDialogViewModel>(instance.Options.Parameters["Content"]);
+        Assert.Equal(fileNames, dialog.Text);
+        await instance.CloseAsync();
+    }
+
     private static AngleSharp.Dom.IElement FindButton(IRenderedComponent<ParameterOverview> cut, string text) =>
         Assert.Single(cut.FindAll(".parameter-value-actions fluent-button"), button => button.TextContent.Trim() == text);
 
-    private static ResourceViewModel CreateParameter(string value, bool? savedToUserSecrets = null, InputType valueInputType = InputType.Text,
-        string? valueSource = null, DateTime? startTimeStamp = null, bool isSensitive = true)
+    private static ResourceViewModel CreateParameter(string value, bool? savedToUserSecrets = null, bool isSensitive = true,
+        InputType inputType = InputType.Text, string? valueSource = null, DateTime? startTimeStamp = null)
     {
-        List<InteractionInput> setInputs = [new InteractionInput { Name = "Value", Label = "Value", InputType = valueInputType }];
+        List<InteractionInput> setInputs = [new InteractionInput { Name = "Value", Label = "Value", InputType = inputType }];
         if (savedToUserSecrets is not null)
         {
             setInputs.Add(new InteractionInput { Name = "SaveToUserSecrets", Label = "Save", InputType = InputType.Boolean });

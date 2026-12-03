@@ -35,13 +35,13 @@ public partial class ParameterOverview : ComponentBase
     public required Func<ResourceViewModel, CommandViewModel, bool> IsCommandExecuting { get; set; }
 
     private string? ParameterValue { get; set; }
-    // The value as shown to the user, for example the uploaded file names of a file input.
-    private string? ParameterDisplayValue { get; set; }
     private bool IsEditing { get; set; }
     private bool IsValueMasked { get; set; } = true;
     // A parameter with a value opens read-only until the user chooses to edit it. Without a value there is nothing
     // to read, so the editor is shown directly.
-    private bool IsReadMode => ParameterValue is not null && !IsEditing;
+    private string? ReadModeValue => !IsEditing && ParameterValue is { } value
+        ? ParameterValueHelpers.GetDisplayValue(Resource, value)
+        : null;
     private bool CanEdit => SetCommand is not null && ValueInputViewModel is not null;
     private bool IsSensitive { get; set; }
     private bool? IsSavedToUserSecrets { get; set; }
@@ -99,7 +99,6 @@ public partial class ParameterOverview : ComponentBase
                 ParameterValue = property.Value.StringValue;
             }
         }
-        ParameterDisplayValue = ParameterValue is null ? null : ParameterValueHelpers.GetDisplayValue(valueInput?.InputType, ParameterValue);
 
         // Older hosts don't publish this property. Leave the checkbox as the host sent it in that case.
         IsSavedToUserSecrets = Resource.Properties.TryGetValue(KnownProperties.Parameter.SavedToUserSecrets, out var savedProperty) &&
