@@ -28,7 +28,7 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
         {
             await page.GotoAsync("/resources");
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Overview");
-            await Assertions.Expect(page.GetByRole(AriaRole.Tablist, new() { Name = Resources.Layout.ResourceTabsLandmark, Exact = true })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = Resources.Layout.ResourceTabsLandmark, Exact = true })).ToBeVisibleAsync();
             // Warm first-use interop so motion assertions don't race the intentional slow-render cutoff.
             await page.Locator("#tab-Console").ClickAsync();
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Console");
@@ -60,7 +60,7 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
                     };
                 }
                 """);
-            var console = page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.NavMenuConsoleLogsTab, Exact = true });
+            var console = page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.NavMenuConsoleLogsTab, Exact = true });
             // The documented 200ms snapshot cutoff can skip a loaded server's render.
             // Exercise several paced round trips; require real effects in both directions
             // while allowing only that expected cancellation for the other snapshots.
@@ -117,7 +117,7 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
             page.PageError += (_, error) => errors.Add(error);
             await page.GotoAsync("/consolelogs");
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Console");
-            await page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.NavMenuStructuredLogsTab, Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.NavMenuStructuredLogsTab, Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "StructuredLogs");
             await Assertions.Expect(page.Locator("html[data-route-transition]")).ToHaveCountAsync(0);
             Assert.Empty(await page.EvaluateAsync<string[]>("document.getAnimations().filter(a => a.animationName?.startsWith('route-content-')).map(a => a.animationName)"));
@@ -193,11 +193,11 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
             await page.GotoAsync("/consolelogs");
             await Assertions.Expect(page.Locator(".resource-pane [data-resource-name='TestResource']")).ToBeVisibleAsync();
             await page.GotoAsync("/resources/TestResource");
-            await Assertions.Expect(page.GetByRole(AriaRole.Tablist, new() { Name = Resources.Layout.ResourceTabsLandmark, Exact = true })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = Resources.Layout.ResourceTabsLandmark, Exact = true })).ToBeVisibleAsync();
             await Assertions.Expect(page.Locator(".property-grid").First).ToBeVisibleAsync();
-            await page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.NavMenuMetricsTab, Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.NavMenuMetricsTab, Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".meter-overview .meter-card").First).ToBeVisibleAsync();
-            await page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.ResourceTabOverview, Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.ResourceTabOverview, Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".property-grid").First).ToBeVisibleAsync();
             var sidebar = await page.Locator(".resource-pane").BoundingBoxAsync();
             foreach (var mode in new[] { "animated", "reduced", "unsupported" })
@@ -228,15 +228,15 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
                         }
                     }
                     """);
-                await page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.NavMenuMetricsTab, Exact = true }).ClickAsync();
+                await page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.NavMenuMetricsTab, Exact = true }).ClickAsync();
                 await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Metrics");
                 Assert.EndsWith("/metrics/resource/TestResource", page.Url);
-                await Assertions.Expect(page.Locator("#tab-Metrics")).ToHaveAttributeAsync("aria-selected", "true");
+                await Assertions.Expect(page.Locator("#tab-Metrics")).ToHaveAttributeAsync("aria-current", "page");
                 await Assertions.Expect(page.Locator("html[data-route-transition]")).ToHaveCountAsync(0);
-                await page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.NavMenuTracesTab, Exact = true }).FocusAsync();
+                await page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.NavMenuTracesTab, Exact = true }).FocusAsync();
                 await page.Keyboard.PressAsync("Enter");
                 await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Traces");
-                await page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.NavMenuMetricsTab, Exact = true }).ClickAsync();
+                await page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.NavMenuMetricsTab, Exact = true }).ClickAsync();
                 await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Metrics");
                 await page.GoBackAsync();
                 await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Traces");
@@ -254,7 +254,7 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
                 Assert.Equal(0, await page.EvaluateAsync<int>("window.concurrentRouteTransitions"));
                 Assert.Equal(0, await page.EvaluateAsync<int>("Array.from(window.routeMeterObservers.values()).filter(target => !target.isConnected).length"));
             }
-            await page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.NavMenuConsoleLogsTab, Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.NavMenuConsoleLogsTab, Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Console");
             Assert.Equal(0, await page.EvaluateAsync<int>("window.routeMeterObservers.size"));
             Assert.Equal(0, await page.EvaluateAsync<int>("window.concurrentRouteTransitions"));
@@ -280,7 +280,7 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
         {
             await page.GotoAsync("/resources");
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Overview");
-            await Assertions.Expect(page.GetByRole(AriaRole.Tablist, new() { Name = Resources.Layout.ResourceTabsLandmark, Exact = true })).ToBeVisibleAsync();
+            await Assertions.Expect(page.GetByRole(AriaRole.Navigation, new() { Name = Resources.Layout.ResourceTabsLandmark, Exact = true })).ToBeVisibleAsync();
             // An interrupted navigation can notify the browser without a matching server render.
             Assert.Equal("forward", await page.EvaluateAsync<string>("""
                 () => {
@@ -292,7 +292,7 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
                 """));
             await Assertions.Expect(page.Locator("html[data-route-transition]")).ToHaveCountAsync(0);
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Overview");
-            await page.GetByRole(AriaRole.Tab, new() { Name = Resources.Layout.NavMenuConsoleLogsTab, Exact = true }).ClickAsync();
+            await page.GetByRole(AriaRole.Link, new() { Name = Resources.Layout.NavMenuConsoleLogsTab, Exact = true }).ClickAsync();
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Console");
         });
     }
@@ -355,7 +355,7 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
                     """);
                 await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Metrics");
                 await Assertions.Expect(page.Locator(".resources-layout[data-tab-navigation]")).ToHaveCountAsync(0);
-                await Assertions.Expect(page.Locator("#tab-Metrics")).ToHaveAttributeAsync("aria-selected", "true");
+                await Assertions.Expect(page.Locator("#tab-Metrics")).ToHaveAttributeAsync("aria-current", "page");
                 Assert.EndsWith("/metrics/resource/TestResource", page.Url);
                 Assert.Equal(["/consolelogs/resource/TestResource", "/metrics/resource/TestResource"],
                     await page.EvaluateAsync<string[]>("window.coalescedRoutes"));
@@ -442,7 +442,7 @@ public sealed class RouteTransitionTests(RouteTransitionTests.RouteTransitionDas
                 """);
             await Assertions.Expect(page.Locator(".resource-tab-body")).ToHaveAttributeAsync("data-resource-tab", "Metrics");
             await Assertions.Expect(page.Locator(".resources-layout[data-tab-navigation]")).ToHaveCountAsync(0);
-            await Assertions.Expect(page.Locator("#tab-Metrics")).ToHaveAttributeAsync("aria-selected", "true");
+            await Assertions.Expect(page.Locator("#tab-Metrics")).ToHaveAttributeAsync("aria-current", "page");
             Assert.EndsWith("/metrics/resource/TestResource", page.Url);
             await Assertions.Expect(page.Locator("#blazor-error-ui")).Not.ToBeVisibleAsync();
         });
